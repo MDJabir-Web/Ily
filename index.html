@@ -1,0 +1,541 @@
+<!doctype html>
+<html lang="en">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Love Terminal</title>
+  <link href="https://fonts.googleapis.com/css2?family=Comfortaa:wght@300;400;600;700&amp;display=swap" rel="stylesheet">
+  <script src="/_sdk/element_sdk.js"></script>
+  <style>
+    body {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      font-family: 'Comfortaa', cursive;
+      overflow: hidden;
+    }
+
+    html {
+      height: 100%;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    .container {
+      text-align: center;
+      z-index: 1;
+      padding: 2rem;
+    }
+
+    .glass-button {
+      background: rgba(255, 255, 255, 0.15);
+      backdrop-filter: blur(10px);
+      border: 2px solid rgba(255, 255, 255, 0.3);
+      border-radius: 50px;
+      padding: 1.2rem 3rem;
+      font-family: 'Comfortaa', cursive;
+      font-size: 1.2rem;
+      font-weight: 600;
+      color: #ffffff;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+      text-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+    }
+
+    .glass-button:hover {
+      background: rgba(255, 255, 255, 0.25);
+      transform: translateY(-2px);
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.15);
+    }
+
+    .glass-button:active {
+      transform: translateY(0);
+    }
+
+    .terminal-container {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(0.8);
+      width: 90%;
+      max-width: 700px;
+      background: rgba(20, 30, 48, 0.85);
+      backdrop-filter: blur(20px);
+      border: 1px solid rgba(100, 150, 255, 0.3);
+      border-radius: 16px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.4s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+      z-index: 10;
+      overflow: hidden;
+    }
+
+    .terminal-container.active {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1);
+      pointer-events: all;
+    }
+
+    .terminal-header {
+      background: rgba(30, 40, 60, 0.9);
+      padding: 1rem 1.5rem;
+      border-bottom: 1px solid rgba(100, 150, 255, 0.2);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .terminal-title {
+      color: #64b5f6;
+      font-size: 1rem;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .terminal-dots {
+      display: flex;
+      gap: 0.5rem;
+    }
+
+    .dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .dot.red {
+      background: #ff5f56;
+    }
+
+    .dot.yellow {
+      background: #ffbd2e;
+    }
+
+    .dot.green {
+      background: #27c93f;
+    }
+
+    .dot:hover {
+      filter: brightness(1.2);
+      transform: scale(1.1);
+    }
+
+    .reset-button {
+      background: rgba(255, 95, 86, 0.2);
+      border: 1px solid rgba(255, 95, 86, 0.4);
+      color: #ff5f56;
+      padding: 0.5rem 1rem;
+      border-radius: 8px;
+      font-family: 'Comfortaa', cursive;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      margin-left: 1rem;
+    }
+
+    .reset-button:hover {
+      background: rgba(255, 95, 86, 0.3);
+      transform: translateY(-1px);
+    }
+
+    .terminal-body {
+      padding: 1.5rem;
+      height: 400px;
+      overflow-y: auto;
+      color: #e0e0e0;
+      font-family: 'Comfortaa', cursive;
+      font-size: 0.95rem;
+      line-height: 1.6;
+    }
+
+    .terminal-body::-webkit-scrollbar {
+      width: 8px;
+    }
+
+    .terminal-body::-webkit-scrollbar-track {
+      background: rgba(0, 0, 0, 0.2);
+      border-radius: 10px;
+    }
+
+    .terminal-body::-webkit-scrollbar-thumb {
+      background: rgba(100, 150, 255, 0.4);
+      border-radius: 10px;
+    }
+
+    .terminal-body::-webkit-scrollbar-thumb:hover {
+      background: rgba(100, 150, 255, 0.6);
+    }
+
+    .message-line {
+      margin-bottom: 0.8rem;
+      opacity: 0;
+      animation: fadeIn 0.3s ease forwards;
+      color: #b3e5fc;
+    }
+
+    .message-line.special {
+      color: #ff80ab;
+      font-weight: 600;
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translateX(-10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateX(0);
+      }
+    }
+
+    .cursor {
+      display: inline-block;
+      width: 8px;
+      height: 16px;
+      background: #64b5f6;
+      margin-left: 2px;
+      animation: blink 1s infinite;
+    }
+
+    @keyframes blink {
+      0%, 50% { opacity: 1; }
+      51%, 100% { opacity: 0; }
+    }
+
+    .prompt {
+      color: #81c784;
+      font-weight: 600;
+    }
+  </style>
+  <style>@view-transition { navigation: auto; }</style>
+  <script src="/_sdk/data_sdk.js" type="text/javascript"></script>
+  <script src="https://cdn.tailwindcss.com" type="text/javascript"></script>
+ </head>
+ <body>
+  <div class="container"><button class="glass-button" id="magicButton">Click to see magic ✨</button>
+  </div>
+  <div class="terminal-container" id="terminal">
+   <div class="terminal-header">
+    <div class="terminal-title"><span>💖</span> <span id="terminalTitle">Love Terminal</span>
+    </div>
+    <div style="display: flex; align-items: center;"><button class="reset-button" onclick="resetTerminal()">🔄 Reset</button>
+     <div class="terminal-dots">
+      <div class="dot red" onclick="closeTerminal()"></div>
+      <div class="dot yellow"></div>
+      <div class="dot green"></div>
+     </div>
+    </div>
+   </div>
+   <div class="terminal-body" id="terminalBody"></div>
+  </div>
+  <script>
+    const defaultConfig = {
+      button_text: "Click to see magic ✨",
+      terminal_title: "Love Terminal",
+      primary_color: "#667eea",
+      secondary_color: "#764ba2",
+      terminal_bg: "#141e30",
+      text_color: "#b3e5fc",
+      accent_color: "#ff80ab",
+      font_size: 16
+    };
+
+    let config = {};
+
+    const loveMessages = [
+      "You make my heart skip a beat every single day 💕",
+      "Your smile is the brightest part of my universe ✨",
+      "I fall in love with you more with each passing moment",
+      "You are my favorite notification 📱",
+      "Every love song reminds me of you 🎵",
+      "You're the reason I believe in magic ✨",
+      "My heart races when I see your name 💓",
+      "You are my sunshine on the cloudiest days ☀️",
+      "I love the way you make me feel alive",
+      "You're not just my love, you're my best friend 👫",
+      "Every moment with you is a treasure 💎",
+      "You complete me in ways I never knew I needed",
+      "Your laugh is my favorite sound in the world 😊",
+      "I choose you, today and every day 💖",
+      "You make ordinary moments extraordinary",
+      "My heart has a permanent smile because of you",
+      "You are the answer to all my prayers 🙏",
+      "I love how you love me unconditionally",
+      "You're the sweetest addiction I'll never quit 🍬",
+      "Your hugs feel like coming home 🏠",
+      "I love the way your eyes light up when you're happy",
+      "You make me want to be a better person",
+      "Every day with you is a beautiful adventure 🗺️",
+      "You're the missing piece to my puzzle 🧩",
+      "I love your quirks and imperfections perfectly",
+      "You turn my chaos into peace 🕊️",
+      "My favorite place is next to you",
+      "You make my heart feel full and complete 💝",
+      "I love how you understand me without words",
+      "You're my happily ever after 📖",
+      "Your presence is my favorite present 🎁",
+      "I love the way you make me believe in us",
+      "You're the dream I never want to wake up from 💤",
+      "My world is better because you're in it 🌍",
+      "You make me feel cherished and adored",
+      "I love your heart, your soul, your everything 💫",
+      "You're my person, my always and forever",
+      "Every little thing you do is magic to me ✨",
+      "I love falling asleep thinking about you 🌙",
+      "You make my heart dance with joy 💃",
+      "Your love is my favorite feeling in the world",
+      "I love how you make time stop when we're together ⏰",
+      "You're my favorite kind of distraction 😍",
+      "I love the way you support my dreams",
+      "You make me feel safe and loved 🛡️",
+      "Your kisses are like fireworks in my soul 🎆",
+      "I love how you make me laugh until I cry 😂",
+      "You're the melody my heart beats to 🎶",
+      "I love every version of you, past, present, and future",
+      "You make my heart feel like it could burst with love 💥",
+      "I love the way you hold my hand 🤝",
+      "You're my favorite thought every morning ☕",
+      "I love how you make me feel beautiful inside and out",
+      "You're my happy place, my safe haven 🏡",
+      "I love the way you look at me like I'm your world 🌎",
+      "You make every day feel like a celebration 🎉",
+      "I love how we can be silly together 🤪",
+      "You're the reason I believe in soulmates 👼",
+      "I love how you remember the little things",
+      "You make my heart feel like it's floating ☁️",
+      "I love the way you inspire me to grow 🌱",
+      "You're my favorite adventure partner 🚀",
+      "I love how you make me feel understood",
+      "You're the calm in my storm 🌧️",
+      "I love the way you challenge me to be better",
+      "You make me feel like the luckiest person alive 🍀",
+      "I love your kindness and compassion 💗",
+      "You're my favorite reason to smile 😊",
+      "I love how you make me feel valued",
+      "You're the greatest gift life has given me 🎀",
+      "I love the way you care for me",
+      "You make my heart skip, flutter, and soar 🦋",
+      "I love how we fit together perfectly",
+      "You're my forever and always, no matter what 💍",
+      "I love the way you make me feel seen",
+      "You're my midnight thought and morning sunshine",
+      "I love how you make ordinary days magical ✨",
+      "You're the love story I always dreamed of 📚",
+      "I love the way you make me feel cherished",
+      "You're my favorite part of every single day 🌅",
+      "I love how you bring out the best in me",
+      "You make my heart sing the sweetest songs 🎤",
+      "I love the way you make me feel invincible 💪",
+      "You're my today, my tomorrow, my forever ⏳",
+      "I love how you make me feel like I'm enough",
+      "You're the reason my heart beats with purpose 💓",
+      "I love every moment, every memory, every us 📷",
+      "You make love feel effortless and infinite ♾️",
+      "I love you more than words could ever express 💌",
+      "You're my greatest love story still being written ✍️",
+      "With you, I've found my home in another person 🏡",
+      "Your voice is my favorite sound in the universe 🔊",
+      "I love how you make me feel fearless 🦁",
+      "You're the reason I wake up smiling every day 😃",
+      "I love the way you believe in me when I don't believe in myself",
+      "You're my anchor in the wildest seas ⚓",
+      "I love how your touch sends electricity through me ⚡",
+      "You make me believe in destiny and fate 🌟",
+      "I love the way you protect my heart 💝",
+      "You're the best decision I ever made ✓",
+      "I love how you turn my tears into laughter 😭➡️😄"
+    ];
+
+    function shuffleArray(array) {
+      const shuffled = [...array];
+      for (let i = shuffled.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+      }
+      return shuffled;
+    }
+
+    let currentMessages = [];
+    let messageIndex = 0;
+    let isAnimating = false;
+
+    async function displayMessages() {
+      if (isAnimating) return;
+      
+      const terminal = document.getElementById('terminal');
+      const terminalBody = document.getElementById('terminalBody');
+      
+      terminal.classList.add('active');
+      terminalBody.innerHTML = '<div class="message-line"><span class="prompt">system@love:~$</span> Initializing love terminal...<span class="cursor"></span></div>';
+      
+      await new Promise(resolve => setTimeout(resolve, 1000));
+      
+      currentMessages = shuffleArray(loveMessages);
+      
+      isAnimating = true;
+      
+      for (let i = 0; i < currentMessages.length; i++) {
+        const messageLine = document.createElement('div');
+        messageLine.className = i % 20 === 0 ? 'message-line special' : 'message-line';
+        messageLine.textContent = `> ${currentMessages[i]}`;
+        messageLine.style.animationDelay = `${(i % 20) * 0.05}s`;
+        terminalBody.appendChild(messageLine);
+        
+        await new Promise(resolve => setTimeout(resolve, 80));
+        
+        if (i % 20 === 19 || i === currentMessages.length - 1) {
+          terminalBody.scrollTop = terminalBody.scrollHeight;
+        }
+      }
+      
+      const completeLine = document.createElement('div');
+      completeLine.className = 'message-line special';
+      completeLine.innerHTML = '<span class="prompt">system@love:~$</span> All 100 messages delivered! 💝 Click Reset or the button for new messages ✨';
+      terminalBody.appendChild(completeLine);
+      
+      terminalBody.scrollTop = terminalBody.scrollHeight;
+      isAnimating = false;
+    }
+
+    function closeTerminal() {
+      const terminal = document.getElementById('terminal');
+      terminal.classList.remove('active');
+      messageIndex = 0;
+      isAnimating = false;
+      setTimeout(() => {
+        document.getElementById('terminalBody').innerHTML = '';
+      }, 400);
+    }
+
+    function resetTerminal() {
+      const terminalBody = document.getElementById('terminalBody');
+      terminalBody.innerHTML = '<div class="message-line"><span class="prompt">system@love:~$</span> Terminal reset! Click the button for fresh messages 🔄<span class="cursor"></span></div>';
+      messageIndex = 0;
+      isAnimating = false;
+      currentMessages = [];
+    }
+
+    async function onConfigChange(newConfig) {
+      const buttonElement = document.getElementById('magicButton');
+      const terminalTitleElement = document.getElementById('terminalTitle');
+      
+      if (buttonElement) {
+        buttonElement.textContent = newConfig.button_text || defaultConfig.button_text;
+      }
+      
+      if (terminalTitleElement) {
+        terminalTitleElement.textContent = newConfig.terminal_title || defaultConfig.terminal_title;
+      }
+      
+      const baseSize = newConfig.font_size || defaultConfig.font_size;
+      document.body.style.fontSize = `${baseSize}px`;
+      
+      const buttonTextSize = baseSize * 1.2;
+      if (buttonElement) {
+        buttonElement.style.fontSize = `${buttonTextSize}px`;
+      }
+    }
+
+    const capabilities = {
+      recolorables: [
+        {
+          get: () => config.primary_color || defaultConfig.primary_color,
+          set: (value) => {
+            config.primary_color = value;
+            document.body.style.background = `linear-gradient(135deg, ${value} 0%, ${config.secondary_color || defaultConfig.secondary_color} 100%)`;
+            if (window.elementSdk) {
+              window.elementSdk.setConfig({ primary_color: value });
+            }
+          }
+        },
+        {
+          get: () => config.secondary_color || defaultConfig.secondary_color,
+          set: (value) => {
+            config.secondary_color = value;
+            document.body.style.background = `linear-gradient(135deg, ${config.primary_color || defaultConfig.primary_color} 0%, ${value} 100%)`;
+            if (window.elementSdk) {
+              window.elementSdk.setConfig({ secondary_color: value });
+            }
+          }
+        },
+        {
+          get: () => config.text_color || defaultConfig.text_color,
+          set: (value) => {
+            config.text_color = value;
+            document.querySelectorAll('.message-line:not(.special)').forEach(el => {
+              el.style.color = value;
+            });
+            if (window.elementSdk) {
+              window.elementSdk.setConfig({ text_color: value });
+            }
+          }
+        },
+        {
+          get: () => config.accent_color || defaultConfig.accent_color,
+          set: (value) => {
+            config.accent_color = value;
+            document.querySelectorAll('.message-line.special').forEach(el => {
+              el.style.color = value;
+            });
+            if (window.elementSdk) {
+              window.elementSdk.setConfig({ accent_color: value });
+            }
+          }
+        }
+      ],
+      borderables: [],
+      fontEditable: {
+        get: () => config.font_family || 'Comfortaa',
+        set: (value) => {
+          config.font_family = value;
+          document.body.style.fontFamily = `${value}, cursive`;
+          if (window.elementSdk) {
+            window.elementSdk.setConfig({ font_family: value });
+          }
+        }
+      },
+      fontSizeable: {
+        get: () => config.font_size || defaultConfig.font_size,
+        set: (value) => {
+          config.font_size = value;
+          onConfigChange(config);
+          if (window.elementSdk) {
+            window.elementSdk.setConfig({ font_size: value });
+          }
+        }
+      }
+    };
+
+    document.getElementById('magicButton').addEventListener('click', displayMessages);
+
+    if (window.elementSdk) {
+      window.elementSdk.init({
+        defaultConfig,
+        onConfigChange,
+        mapToCapabilities: () => capabilities,
+        mapToEditPanelValues: (cfg) => new Map([
+          ["button_text", cfg.button_text || defaultConfig.button_text],
+          ["terminal_title", cfg.terminal_title || defaultConfig.terminal_title]
+        ])
+      });
+      config = window.elementSdk.config;
+      onConfigChange(config);
+    }
+  </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9a33381495fb25b1',t:'MTc2MzkyNzY3My4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
